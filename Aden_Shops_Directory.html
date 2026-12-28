@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دليل عدن التجاري</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background-color: #f8fafc;
+            box-shadow: 0 0 25px rgba(0,0,0,0.08);
+            position: relative;
+            padding-bottom: 80px;
+        }
+        .aden-gradient {
+            background: linear-gradient(135deg, #0f2942 0%, #1e4b7a 100%);
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <!-- Header -->
+    <header class="aden-gradient text-white p-5 rounded-b-3xl shadow-md sticky top-0 z-30">
+        <div class="flex justify-between items-center mb-4">
+            <div>
+                <h1 class="text-xl font-extrabold flex items-center gap-2">
+                    <i class="fas fa-store text-amber-400"></i>
+                    دليل عدن التجاري
+                </h1>
+                <p class="text-xs text-blue-200 mt-0.5">بوابتك الشاملة لمحلات ومتاجر العاصمة عدن</p>
+            </div>
+            <button onclick="openApkModal()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold text-xs px-3 py-2 rounded-xl shadow flex items-center gap-1.5 transition">
+                <i class="fab fa-android text-base"></i>
+                تثبيت APK
+            </button>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="relative">
+            <input type="text" id="searchInput" onkeyup="filterShops()" placeholder="ابحث عن محل، مطعم، صيدلية..." 
+                class="w-full bg-white/15 text-white placeholder-blue-200 text-sm rounded-2xl py-3 pr-10 pl-4 focus:outline-none focus:bg-white focus:text-slate-800 focus:placeholder-slate-400 transition">
+            <i class="fas fa-search absolute right-3.5 top-3.5 text-blue-200 pointer-events-none"></i>
+        </div>
+    </header>
+
+    <!-- Districts Filter (مديريات عدن الثمان) -->
+    <section class="mt-4 px-4">
+        <div class="flex justify-between items-center mb-2">
+            <h2 class="text-sm font-bold text-slate-700">المديريات</h2>
+            <span id="shopCount" class="text-xs text-slate-500 font-semibold"></span>
+        </div>
+        <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-2" id="districtsList">
+            <!-- Populated by JS -->
+        </div>
+    </section>
+
+    <!-- Categories Filter -->
+    <section class="mt-2 px-4">
+        <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-2" id="categoriesList">
+            <!-- Populated by JS -->
+        </div>
+    </section>
+
+    <!-- Shops List -->
+    <main class="px-4 mt-3 space-y-3" id="shopsContainer">
+        <!-- Populated by JS -->
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 left-0 right-0 max-w-[480px] mx-auto bg-white border-t border-slate-200 flex justify-around items-center py-2.5 px-4 z-30 shadow-lg">
+        <button onclick="switchTab('all')" id="nav-all" class="flex flex-col items-center text-blue-800 font-bold text-xs">
+            <i class="fas fa-compass text-lg mb-1"></i>
+            الرئيسية
+        </button>
+        <button onclick="openAddModal()" class="flex flex-col items-center justify-center -mt-6 bg-amber-500 text-slate-900 w-14 h-14 rounded-full shadow-lg border-4 border-slate-50 hover:scale-105 transition">
+            <i class="fas fa-plus text-xl"></i>
+        </button>
+        <button onclick="switchTab('fav')" id="nav-fav" class="flex flex-col items-center text-slate-400 font-semibold text-xs">
+            <i class="fas fa-heart text-lg mb-1"></i>
+            المفضلة
+        </button>
+    </nav>
+</div>
+
+<!-- Shop Details Modal -->
+<div id="shopModal" class="fixed inset-0 bg-black/60 z-50 hidden items-end justify-center">
+    <div class="bg-white w-full max-w-[480px] rounded-t-3xl p-6 animate-slide-up max-h-[90vh] overflow-y-auto">
+        <div class="w-12 h-1.5 bg-slate-300 rounded-full mx-auto mb-4"></div>
+        <div id="modalContent"></div>
+        <button onclick="closeModal('shopModal')" class="w-full mt-4 py-3 bg-slate-100 text-slate-700 font-bold rounded-xl text-sm">إغلاق</button>
+    </div>
+</div>
+
+<!-- Add Shop Modal -->
+<div id="addModal" class="fixed inset-0 bg-black/60 z-50 hidden items-end justify-center">
+    <div class="bg-white w-full max-w-[480px] rounded-t-3xl p-6 max-h-[90vh] overflow-y-auto">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-lg font-extrabold text-slate-800">إضافة محل تجاري جديد</h3>
+            <button onclick="closeModal('addModal')" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <form id="addShopForm" onsubmit="addNewShop(event)" class="space-y-3 text-sm">
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">اسم المحل *</label>
+                <input type="text" id="newName" required placeholder="مثال: مطعم الحمراء" class="w-full border border-slate-300 rounded-xl p-2.5 focus:outline-none focus:border-blue-600">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">المديرية *</label>
+                    <select id="newDistrict" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white">
+                        <option value="المنصورة">المنصورة</option>
+                        <option value="كريتر">كريتر</option>
+                        <option value="الشيخ عثمان">الشيخ عثمان</option>
+                        <option value="المعلا">المعلا</option>
+                        <option value="التواهي">التواهي</option>
+                        <option value="خور مكسر">خور مكسر</option>
+                        <option value="البريقة">البريقة</option>
+                        <option value="دار سعد">دار سعد</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">التصنيف *</label>
+                    <select id="newCategory" class="w-full border border-slate-300 rounded-xl p-2.5 bg-white">
+                        <option value="مطاعم وكافيهات">مطاعم وكافيهات</option>
+                        <option value="ملابس وأزياء">ملابس وأزياء</option>
+                        <option value="إلكترونيات وهواتف">إلكترونيات وهواتف</option>
+                        <option value="صيدليات ومراكز طبية">صيدليات ومراكز طبية</option>
+                        <option value="سوبرماركت ومواد غذائية">سوبرماركت ومواد غذائية</option>
+                        <option value="قطع غيار وصيانة">قطع غيار وصيانة</option>
+                    </select>
+                </div>
+            </div>
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">العنوان التفصيلي *</label>
+                <input type="text" id="newAddress" required placeholder="مثال: شارع القصر، جوار جولة كالتكس" class="w-full border border-slate-300 rounded-xl p-2.5">
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">رقم الهاتف *</label>
+                    <input type="tel" id="newPhone" required placeholder="77XXXXXXX" class="w-full border border-slate-300 rounded-xl p-2.5">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">أوقات الدوام</label>
+                    <input type="text" id="newHours" value="8:00 ص - 11:00 م" class="w-full border border-slate-300 rounded-xl p-2.5">
+                </div>
+            </div>
+            <div>
+                <label class="block font-bold text-slate-700 mb-1">وصف قصير للمحل</label>
+                <textarea id="newDesc" rows="2" placeholder="نبذة عن المنتجات أو الخدمات..." class="w-full border border-slate-300 rounded-xl p-2.5"></textarea>
+            </div>
+            <button type="submit" class="w-full aden-gradient text-white font-bold py-3 rounded-xl shadow-md mt-2">حفظ ونشر المحل</button>
+        </form>
+    </div>
+</div>
+
+<!-- APK Instructions Modal -->
+<div id="apkModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white w-full max-w-[440px] rounded-3xl p-6">
+        <div class="flex items-center gap-3 mb-3">
+            <div class="w-12 h-12 rounded-2xl bg-green-100 text-green-600 flex items-center justify-center text-2xl">
+                <i class="fab fa-android"></i>
+            </div>
+            <div>
+                <h3 class="font-extrabold text-slate-800 text-base">تشغيل التطبيق على هاتفك</h3>
+                <p class="text-xs text-slate-500">خطوات التثبيت السريع أو التحويل لـ APK</p>
+            </div>
+        </div>
+        <div class="space-y-3 text-xs text-slate-600 leading-relaxed bg-slate-50 p-4 rounded-2xl border border-slate-100">
+            <p><strong class="text-slate-800">1. التشغيل المباشر من الهاتف:</strong> افتح هذا الملف عبر متصفح <strong>Google Chrome</strong> في هاتفك الأندرويد، ثم اضغط على النقاط الثلاث بالأعلى واختر <strong>"الإضافة إلى الشاشة الرئيسية" (Add to Home Screen)</strong> ليظهر كأيقونة تطبيق مستقل.</p>
+            <p><strong class="text-slate-800">2. استخراج ملف APK رسمي:</strong> ارفع هذا الملف على استضافة مجانية (مثل Netlify أو GitHub Pages)، ثم ضع الرابط في موقع <strong>PWABuilder.com</strong> أو <strong>Website 2 APK</strong> لتحميل ملف <code>.apk</code> جاهز للتثبيت والنشر.</p>
+        </div>
+        <button onclick="closeModal('apkModal')" class="w-full mt-4 aden-gradient text-white font-bold py-2.5 rounded-xl text-sm">فهمت ذلك</button>
+    </div>
+</div>
+
+<script>
+    const districts = ["الكل", "المنصورة", "كريتر", "الشيخ عثمان", "المعلا", "التواهي", "خور مكسر", "البريقة", "دار سعد"];
+    const categories = ["الكل", "مطاعم وكافيهات", "ملابس وأزياء", "إلكترونيات وهواتف", "صيدليات ومراكز طبية", "سوبرماركت ومواد غذائية", "قطع غيار وصيانة"];
+
+    const defaultShops = [
+        {
+            id: 1,
+            name: "مطعم الحمراء السياحي",
+            district: "المنصورة",
+            category: "مطاعم وكافيهات",
+            address: "شارع التسعين - بالقرب من جولة كالتكس",
+            phone: "777123456",
+            hours: "11:00 ص - 12:00 م",
+            desc: "أشهر المأكولات العدنية والشعبية، المشويات، والعصائر الطازجة بجلسات عائلية مريحة.",
+            rating: "4.8",
+            lat: 12.8569,
+            lng: 44.9854
+        },
+        {
+            id: 2,
+            name: "مركز عدن للإلكترونيات والهواتف",
+            district: "كريتر",
+            category: "إلكترونيات وهواتف",
+            address: "شارع الزعفران - أمام البنك الأهلي",
+            phone: "733987654",
+            hours: "9:00 ص - 10:30 م",
+            desc: "بيع وصيانة أحدث الهواتف الذكية، الإكسسوارات الأصلية، وأجهزة اللابتوب بضمان معتمد.",
+            rating: "4.7",
+            lat: 12.7797,
+            lng: 45.0367
+        },
+        {
+            id: 3,
+            name: "أزياء الملكة للملابس والماركات",
+            district: "الشيخ عثمان",
+            category: "ملابس وأزياء",
+            address: "الشارع العام - جوار مسجد النور",
+            phone: "711456789",
+            hours: "9:30 ص - 11:00 م",
+            desc: "تشكيلة راقية من الملابس الرجالية والنسائية والأطفال بأحدث الموديلات وأسعار منافسة.",
+            rating: "4.6",
+            lat: 12.8851,
+            lng: 45.0163
+        },
+        {
+            id: 4,
+            name: "صيدلية ابن سينا المركزية",
+            district: "المعلا",
+            category: "صيدليات ومراكز طبية",
+            address: "الشارع الرئيسي - عمارة باجرش",
+            phone: "02245678",
+            hours: "24 ساعة",
+            desc: "توفير كافة الأدوية المستوردة والمحلية، مستلزمات الأم والطفل، وخدمة قياس الضغط والسكر مجاناً.",
+            rating: "4.9",
+            lat: 12.7931,
+            lng: 45.0086
+        },
+        {
+            id: 5,
+            name: "سوبرماركت البريقة الحديث",
+            district: "البريقة",
+            category: "سوبرماركت ومواد غذائية",
+            address: "حي إنماء - المرحلة الأولى",
+            phone: "770112233",
+            hours: "7:00 ص - 12:00 م",
+            desc: "جميع المواد الغذائية والاستهلاكية، الخضروات والفواكه الطازجة، والمخبوزات اليومية.",
+            rating: "4.5",
+            lat: 12.8392,
+            lng: 44.8853
+        },
+        {
+            id: 6,
+            name: "كافيه ومطعم الساحل الذهبي",
+            district: "التواهي",
+            category: "مطاعم وكافيهات",
+            address: "جولد مور - إطلالة مباشرة على البحر",
+            phone: "735667788",
+            hours: "8:00 ص - 1:00 ص",
+            desc: "أجواء بحرية ساحرة، قهوة مختصة، مأكولات بحرية طازجة، وحلويات شرقية وغربية.",
+            rating: "4.9",
+            lat: 12.7836,
+            lng: 44.9781
+        },
+        {
+            id: 7,
+            name: "المركز الهندسي لقطع غيار السيارات",
+            district: "دار سعد",
+            category: "قطع غيار وصيانة",
+            address: "خط عدن تعز - جوار محطة السلام",
+            phone: "774556677",
+            hours: "8:00 ص - 8:00 م",
+            desc: "قطع غيار أصلية للسيارات اليابانية والكورية (تويوتا، هيونداي، كيا) مع فحص كمبيوتر.",
+            rating: "4.7",
+            lat: 12.9056,
+            lng: 44.9812
+        },
+        {
+            id: 8,
+            name: "مكتبة وقرطاسية خور مكسر",
+            district: "خور مكسر",
+            category: "إلكترونيات وهواتف",
+            address: "حي السفارات - قرب جامعة عدن",
+            phone: "712334455",
+            hours: "8:00 ص - 10:00 م",
+            desc: "خدمات الطباعة والتصوير، الأدوات المكتبية والهندسية، والكتب الجامعية.",
+            rating: "4.6",
+            lat: 12.8167,
+            lng: 45.0333
+        }
+    ];
+
+    let shops = JSON.parse(localStorage.getItem('aden_shops')) || defaultShops;
+    let favorites = JSON.parse(localStorage.getItem('aden_favs')) || [];
+    let selectedDistrict = "الكل";
+    let selectedCategory = "الكل";
+    let currentTab = "all";
+
+    function init() {
+        renderFilters();
+        renderShops();
+    }
+
+    function renderFilters() {
+        const dContainer = document.getElementById('districtsList');
+        dContainer.innerHTML = districts.map(d => `
+            <button onclick="selectDistrict('${d}')" 
+                class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition ${selectedDistrict === d ? 'aden-gradient text-white shadow' : 'bg-white text-slate-600 border border-slate-200'}">
+                ${d}
+            </button>
+        `).join('');
+
+        const cContainer = document.getElementById('categoriesList');
+        cContainer.innerHTML = categories.map(c => `
+            <button onclick="selectCategory('${c}')" 
+                class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${selectedCategory === c ? 'bg-amber-500 text-slate-900 font-bold shadow-sm' : 'bg-slate-200/70 text-slate-600'}">
+                ${c}
+            </button>
+        `).join('');
+    }
+
+    function selectDistrict(d) {
+        selectedDistrict = d;
+        renderFilters();
+        renderShops();
+    }
+
+    function selectCategory(c) {
+        selectedCategory = c;
+        renderFilters();
+        renderShops();
+    }
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('nav-all').className = tab === 'all' ? 'flex flex-col items-center text-blue-800 font-bold text-xs' : 'flex flex-col items-center text-slate-400 font-semibold text-xs';
+        document.getElementById('nav-fav').className = tab === 'fav' ? 'flex flex-col items-center text-red-600 font-bold text-xs' : 'flex flex-col items-center text-slate-400 font-semibold text-xs';
+        renderShops();
+    }
+
+    function filterShops() {
+        renderShops();
+    }
+
+    function toggleFav(e, id) {
+        e.stopPropagation();
+        if (favorites.includes(id)) {
+            favorites = favorites.filter(f => f !== id);
+        } else {
+            favorites.push(id);
+        }
+        localStorage.setItem('aden_favs', JSON.stringify(favorites));
+        renderShops();
+    }
+
+    function renderShops() {
+        const query = document.getElementById('searchInput').value.toLowerCase().trim();
+        const filtered = shops.filter(shop => {
+            const matchDistrict = selectedDistrict === "الكل" || shop.district === selectedDistrict;
+            const matchCategory = selectedCategory === "الكل" || shop.category === selectedCategory;
+            const matchQuery = shop.name.toLowerCase().includes(query) || shop.address.toLowerCase().includes(query) || shop.desc.toLowerCase().includes(query);
+            const matchTab = currentTab === 'all' || favorites.includes(shop.id);
+            return matchDistrict && matchCategory && matchQuery && matchTab;
+        });
+
+        document.getElementById('shopCount').innerText = `${filtered.length} محل`;
+        const container = document.getElementById('shopsContainer');
+
+        if (filtered.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-12 bg-white rounded-3xl border border-slate-100">
+                    <i class="fas fa-store-slash text-4xl text-slate-300 mb-3"></i>
+                    <p class="text-slate-500 font-bold text-sm">لا توجد محلات مطابقة لبحثك</p>
+                    <p class="text-slate-400 text-xs mt-1">جرب تغيير المديرية أو أضف محلاً جديداً</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = filtered.map(shop => {
+            const isFav = favorites.includes(shop.id);
+            return `
+            <div onclick="openShopDetails(${shop.id})" class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 hover:border-blue-300 transition cursor-pointer relative">
+                <button onclick="toggleFav(event, ${shop.id})" class="absolute top-4 left-4 w-8 h-8 rounded-full bg-slate-50 flex items-center justify-center ${isFav ? 'text-red-500' : 'text-slate-300'}">
+                    <i class="fas fa-heart"></i>
+                </button>
+                <div class="flex items-start gap-3">
+                    <div class="w-12 h-12 rounded-2xl aden-gradient text-amber-400 flex items-center justify-center text-lg font-bold shrink-0">
+                        <i class="fas fa-store"></i>
+                    </div>
+                    <div class="pl-8">
+                        <h3 class="font-extrabold text-slate-800 text-sm">${shop.name}</h3>
+                        <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                            <span class="bg-blue-50 text-blue-800 text-[11px] font-bold px-2 py-0.5 rounded-md">
+                                <i class="fas fa-map-marker-alt ml-1"></i>${shop.district}
+                            </span>
+                            <span class="bg-amber-50 text-amber-800 text-[11px] font-semibold px-2 py-0.5 rounded-md">
+                                ${shop.category}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-2 line-clamp-1">${shop.address}</p>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 text-xs">
+                    <span class="text-emerald-600 font-bold"><i class="far fa-clock ml-1"></i>${shop.hours}</span>
+                    <span class="text-blue-700 font-bold flex items-center gap-1">التفاصيل والتواصل <i class="fas fa-chevron-left text-[10px]"></i></span>
+                </div>
+            </div>
+            `;
+        }).join('');
+    }
+
+    function openShopDetails(id) {
+        const shop = shops.find(s => s.id === id);
+        if (!shop) return;
+
+        const cleanPhone = shop.phone.replace(/\D/g, '');
+        const waPhone = cleanPhone.startsWith('967') ? cleanPhone : '967' + cleanPhone;
+        const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name + ' ' + shop.district + ' عدن')}`;
+
+        document.getElementById('modalContent').innerHTML = `
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-14 h-14 rounded-2xl aden-gradient text-amber-400 flex items-center justify-center text-2xl shrink-0">
+                    <i class="fas fa-store"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-extrabold text-slate-800">${shop.name}</h3>
+                    <p class="text-xs text-blue-700 font-bold">${shop.district} • ${shop.category}</p>
+                </div>
+            </div>
+            <p class="text-sm text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-2xl mb-4">${shop.desc || 'لا يوجد وصف إضافي.'}</p>
+            <div class="space-y-2.5 text-xs text-slate-700 mb-5">
+                <div class="flex items-center gap-2.5">
+                    <i class="fas fa-map-pin text-red-500 w-4 text-center"></i>
+                    <span><strong>العنوان:</strong> ${shop.address}</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <i class="fas fa-clock text-emerald-600 w-4 text-center"></i>
+                    <span><strong>أوقات الدوام:</strong> ${shop.hours}</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <i class="fas fa-phone text-blue-600 w-4 text-center"></i>
+                    <span dir="ltr"><strong>الهاتف:</strong> ${shop.phone}</span>
+                </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+                <a href="tel:${shop.phone}" class="bg-blue-600 text-white py-3 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-sm">
+                    <i class="fas fa-phone-alt text-base"></i>
+                    اتصال
+                </a>
+                <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('مرحباً، وجدت محلكم عبر تطبيق دليل عدن التجاري')}" target="_blank" class="bg-emerald-500 text-white py-3 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-sm">
+                    <i class="fab fa-whatsapp text-lg"></i>
+                    واتساب
+                </a>
+                <a href="${mapUrl}" target="_blank" class="bg-amber-500 text-slate-900 py-3 rounded-xl font-bold text-xs flex flex-col items-center justify-center gap-1 shadow-sm">
+                    <i class="fas fa-map-marked-alt text-base"></i>
+                    الخريطة
+                </a>
+            </div>
+        `;
+        document.getElementById('shopModal').classList.remove('hidden');
+        document.getElementById('shopModal').classList.add('flex');
+    }
+
+    function openAddModal() {
+        document.getElementById('addModal').classList.remove('hidden');
+        document.getElementById('addModal').classList.add('flex');
+    }
+
+    function openApkModal() {
+        document.getElementById('apkModal').classList.remove('hidden');
+        document.getElementById('apkModal').classList.add('flex');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.add('hidden');
+        document.getElementById(id).classList.remove('flex');
+    }
+
+    function addNewShop(e) {
+        e.preventDefault();
+        const newShop = {
+            id: Date.now(),
+            name: document.getElementById('newName').value,
+            district: document.getElementById('newDistrict').value,
+            category: document.getElementById('newCategory').value,
+            address: document.getElementById('newAddress').value,
+            phone: document.getElementById('newPhone').value,
+            hours: document.getElementById('newHours').value,
+            desc: document.getElementById('newDesc').value,
+            rating: "5.0"
+        };
+        shops.unshift(newShop);
+        localStorage.setItem('aden_shops', JSON.stringify(shops));
+        document.getElementById('addShopForm').reset();
+        closeModal('addModal');
+        switchTab('all');
+        renderShops();
+    }
+
+    init();
+</script>
+</body>
+</html>
